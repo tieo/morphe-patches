@@ -10,6 +10,7 @@ Java.perform(function () {
     Java.vm.attachCurrentThread();
 });
 
+
 // Persistent Frida RPC agent: reads Better Captions' real internal state
 // directly (reflection on our own extension classes), so a test driver can
 // assert on ground truth instead of reading a screenshot. Attach once, call
@@ -232,15 +233,10 @@ rpc.exports = {
                     result.captionTime = drawnAt.getLong(null);
                 } catch (e) { result.captionTime = "ERR:" + e; }
 
-                // The position the app reports about once a second, as against the one the
-                // captions read off the player on every frame.
                 try {
                     var Info = useOnce("app.morphe.extension.youtube.patches.VideoInformation");
-                    result.appVideoTime = Info.getVideoTime();
                     result.videoLength = Info.getVideoLength();
-                } catch (e) {
-                    result.appVideoTime = null;
-                }
+                } catch (e) {}
 
                 // The real device/window shape - NOT overlayParent, which in
                 // small-player mode is just the video's own 16:9 container
@@ -271,7 +267,18 @@ rpc.exports = {
                 result.error = "" + e + "\n" + e.stack;
             }
           });
-          resolve(result);
+          // The position Morphe's VideoInformation gives for the video, as against the one
+          // the captions read off the player on every frame. It asks the player, which
+          // answers only on the app's main thread.
+          Java.scheduleOnMainThread(function () {
+              try {
+                  result.appVideoTime = useOnce(
+                      "app.morphe.extension.youtube.patches.VideoInformation").getVideoTime();
+              } catch (e) {
+                  result.appVideoTime = null;
+              }
+              resolve(result);
+          });
         });
         });
     },

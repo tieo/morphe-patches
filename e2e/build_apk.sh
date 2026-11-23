@@ -19,7 +19,7 @@ repo="$(cd "$here/.." && pwd)"
 
 # The file says where things usually are; anything already set in the environment is
 # what this run was asked for, and wins.
-settings=(MORPHE_CLI STOCK_APK OUT_DIR EMULATOR_KEYSTORE
+settings=(MORPHE_CLI STOCK_APK OUT_DIR EMULATOR_KEYSTORE EMULATOR_KEYSTORE_ALIAS
           PHONE_KEYSTORE PHONE_KEYSTORE_PASSWORD PHONE_KEYSTORE_ALIAS)
 declare -A given=()
 for name in "${settings[@]}"; do
@@ -86,13 +86,17 @@ if [[ "$target" == emulator ]]; then
         -e "Enable debugging" \
         -e "Open videos fullscreen" \
         --keystore "$EMULATOR_KEYSTORE" \
+        --keystore-entry-alias "${EMULATOR_KEYSTORE_ALIAS:-ReVanced Key}" \
+        --keystore-password "" --keystore-entry-password "" \
         -o "$out" "$STOCK_APK"
 else
     : "${PHONE_KEYSTORE:?set PHONE_KEYSTORE in e2e/build.local.env}"
     : "${PHONE_KEYSTORE_PASSWORD:?set PHONE_KEYSTORE_PASSWORD in e2e/build.local.env}"
     : "${PHONE_KEYSTORE_ALIAS:?set PHONE_KEYSTORE_ALIAS in e2e/build.local.env}"
     # Everything that is on by default, but not Custom branding: it renames the app and
-    # swaps its icon, which the phone's launcher then shows.
+    # swaps its icon, which the phone's launcher then shows. Nor Morphe's own Captions,
+    # whose caption track hooks do not match on this base and whose language choices
+    # Better captions makes itself.
     # The phone is not rooted, so a debuggable app is the only way in: run-as reads the
     # app's settings and files, a debugger attaches over JDWP, and e2e/phone_frida.sh
     # loads Frida's gadget into the running app as a JVMTI agent.
@@ -101,6 +105,7 @@ else
         -e "GmsCore support" \
         -e "Enable Android debugging" \
         -d "Custom branding" \
+        -d "Captions" \
         --keystore "$PHONE_KEYSTORE" \
         --keystore-password "$PHONE_KEYSTORE_PASSWORD" \
         --keystore-entry-alias "$PHONE_KEYSTORE_ALIAS" \
