@@ -269,7 +269,7 @@ public final class WordLookup {
             connection.setRequestProperty("Accept", "application/json");
             // Wikimedia asks callers to say who they are.
             connection.setRequestProperty("User-Agent",
-                    "ReVanced Better captions (https://gitlab.com/gltieo/revanced-patches)");
+                    "Better captions (https://github.com/tieo/morphe-patches)");
             connection.setConnectTimeout(HTTP_TIMEOUT_MILLISECONDS);
             connection.setReadTimeout(HTTP_TIMEOUT_MILLISECONDS);
 
