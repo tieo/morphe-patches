@@ -3,6 +3,7 @@
 #
 #   e2e/build_apk.sh emulator   the minimal set the e2e suite runs against
 #   e2e/build_apk.sh phone      the full default set, for everyday use
+#   e2e/build_apk.sh music      YouTube Music for the phone, Morphe's default set
 #
 # The two sets are defined here and nowhere else. The emulator's used to live in
 # notes and command lines, and drifted: the portrait-fullscreen placement tests rely on
@@ -19,7 +20,7 @@ repo="$(cd "$here/.." && pwd)"
 
 # The file says where things usually are; anything already set in the environment is
 # what this run was asked for, and wins.
-settings=(MORPHE_CLI STOCK_APK OUT_DIR EMULATOR_KEYSTORE EMULATOR_KEYSTORE_ALIAS
+settings=(MORPHE_CLI STOCK_APK MUSIC_STOCK_APK MUSIC_KEYSTORE OUT_DIR EMULATOR_KEYSTORE EMULATOR_KEYSTORE_ALIAS
           PHONE_KEYSTORE PHONE_KEYSTORE_PASSWORD PHONE_KEYSTORE_ALIAS)
 declare -A given=()
 for name in "${settings[@]}"; do
@@ -39,8 +40,12 @@ done
 
 target="${1:-}"
 case "$target" in
-    emulator|phone) ;;
-    *) echo "usage: $0 emulator|phone" >&2; exit 2 ;;
+    emulator|phone) base="$STOCK_APK" ;;
+    music)
+        : "${MUSIC_STOCK_APK:?set MUSIC_STOCK_APK in e2e/build.local.env}"
+        base="$MUSIC_STOCK_APK"
+        ;;
+    *) echo "usage: $0 emulator|phone|music" >&2; exit 2 ;;
 esac
 
 aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
@@ -57,8 +62,8 @@ entries_matching() {
 
 # A base that is already patched patches on top of itself and passes for stock by its
 # file name alone. Checked by what is in it rather than what it is called.
-if (( $(entries_matching "$STOCK_APK" "revanced\|morphe") > 0 )); then
-    echo "$STOCK_APK is not stock: it already carries patched files" >&2
+if (( $(entries_matching "$base" "revanced\|morphe") > 0 )); then
+    echo "$base is not stock: it already carries patched files" >&2
     exit 1
 fi
 
@@ -89,6 +94,29 @@ if [[ "$target" == emulator ]]; then
         --keystore-entry-alias "${EMULATOR_KEYSTORE_ALIAS:-ReVanced Key}" \
         --keystore-password "" --keystore-entry-password "" \
         -o "$out" "$STOCK_APK"
+elif [[ "$target" == music ]]; then
+    : "${MUSIC_KEYSTORE:?set MUSIC_KEYSTORE in e2e/build.local.env}"
+    # Signed with the key the phone's YouTube Music was first installed with, so a new
+    # build installs over it and keeps its data. Custom branding stays off for the same
+    # reason as on YouTube: it renames the app and swaps the launcher icon.
+    java -jar "$MORPHE_CLI" patch --patches="$bundle" \
+        -e "Enable Android debugging" \
+        -d "Custom branding" \
+        --keystore "$MUSIC_KEYSTORE" \
+        --keystore-password "" \
+        --keystore-entry-alias ReVanced \
+        --keystore-entry-password ReVanced \
+        -o "$out" "$base"
+
+    label=$("$aapt2" dump badging "$out" | sed -n "s/^application-label:'\(.*\)'$/\1/p")
+    if [[ "$label" != "YouTube Music" ]]; then
+        echo "the music build is labelled '$label', not 'YouTube Music'" >&2
+        exit 1
+    fi
+    if (( $(entries_matching "$out" "morphe_adaptive_foreground") > 0 )); then
+        echo "the music build still carries Morphe's own launcher icons" >&2
+        exit 1
+    fi
 else
     : "${PHONE_KEYSTORE:?set PHONE_KEYSTORE in e2e/build.local.env}"
     : "${PHONE_KEYSTORE_PASSWORD:?set PHONE_KEYSTORE_PASSWORD in e2e/build.local.env}"
