@@ -2148,4 +2148,19 @@ Automatic recording is optional. It stops in incognito or when the account chang
     <string name="morphe_live_chat_translate_max_length_title">Maximum message length</string>
     <string name="morphe_live_chat_translate_max_length_summary">Longer messages are shown untranslated</string>
     <string name="morphe_live_chat_translate_max_length_no_limit">No limit</string>
+
+    <!-- layout.bettercaptions.betterCaptionsPatch -->
+    <string name="morphe_better_captions_screen_title">Better captions</string>
+    <string name="morphe_better_captions_screen_summary">How captions look and where they sit, and a second language under them</string>
+    <string name="morphe_better_captions_enabled_title">Better captions</string>
+    <string name="morphe_better_captions_enabled_summary_on">Captions are drawn as arranged below</string>
+    <string name="morphe_better_captions_enabled_summary_off">YouTube draws its own captions</string>
+    <string name="morphe_better_captions_highlight_current_word_title">Highlight the word being said</string>
+    <string name="morphe_better_captions_highlight_current_word_summary_on">The word being said is picked out in the upper line, on a track that says which word that is</string>
+    <string name="morphe_better_captions_highlight_current_word_summary_off">No word is picked out</string>
+    <string name="morphe_better_captions_preview_title">Position and style</string>
+    <string name="morphe_better_captions_preview_first">the video\'s own captions, long enough\nto take the two lines they keep</string>
+    <string name="morphe_better_captions_preview_second">their translation, long enough\nto take the two lines it keeps</string>
+    <string name="morphe_better_captions_color_title">Color</string>
+    <string name="morphe_better_captions_timing_title">Caption timing</string>
 </resources>

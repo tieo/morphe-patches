@@ -1,0 +1,16 @@
+tiny	2	0	official	named
+c	com/google/android/libraries/youtube/common/ui/AccessibilityLayerLayout	com/google/android/libraries/youtube/common/ui/AccessibilityLayerLayout
+	f	Z	a	footerAlwaysImportant
+	f	I	b	backgroundViewId
+	f	I	c	footerViewId
+	f	Z	d	backgroundAndFooterAreExclusive
+	f	Landroid/view/View;	e	backgroundView
+	f	Landroid/view/View;	f	footerView
+	f	Landroid/view/View;	g	registeredBottomUiView
+	f	Z	h	overrideActive
+	m	()V	a	recomputeChildImportance
+	m	(Landroid/view/View;)V	b	setOverrideBackgroundView
+	m	(Z)V	c	setOverrideActive
+	m	(Landroid/view/View;)Z	d	isChildImportant
+c	abgv	com/google/android/libraries/youtube/common/ui/AccessibilityLayerLayoutDelegate
+c	abgw	com/google/android/libraries/youtube/common/ui/AccessibilityLayerLayoutHierarchyListener

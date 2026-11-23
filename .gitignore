@@ -39,3 +39,14 @@ google-services.json
 
 # NPM modules
 node_modules/
+
+# e2e: a per-machine venv and the frida-compile bundles it produces, plus
+# failure screenshots from actually running the suite, see e2e/README.md
+e2e/venv/
+e2e/__pycache__/
+e2e/node_modules/
+# Agents are compiled from their sources on demand, see framework.agent.
+e2e/*.bundle.js
+e2e/failures/
+# e2e: this machine's paths and the phone keystore password, see build.local.env.example
+e2e/build.local.env

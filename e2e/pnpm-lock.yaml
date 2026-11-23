@@ -1,0 +1,22 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      frida-java-bridge:
+        specifier: ^7.0.13
+        version: 7.0.13
+
+packages:
+
+  frida-java-bridge@7.0.13:
+    resolution: {integrity: sha512-YSyKjxbxKnSi3KSUy9vciOvTOuq0RRh9dkxzkQVEdfIIZlw20zE8D3Cq9eL2FDqUVj4YKas6Wf09kCjL5zbffg==}
+
+snapshots:
+
+  frida-java-bridge@7.0.13: {}
