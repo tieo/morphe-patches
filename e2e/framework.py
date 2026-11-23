@@ -466,6 +466,9 @@ PRESS_PLAY_AFTER = 8
 
 # Settings every test starts from, whatever it is testing.
 SETUP_PREFS = {
+    # Morphe asks for a newer Android System WebView on launch when the image ships an
+    # old one, in a dialog over the whole screen that takes every tap a test makes.
+    "morphe_spoof_video_streams_webview_dialog": "false",
     # The emulator build carries "Open videos fullscreen", which otherwise opens every
     # video upright and full screen; the fixture for that state turns it on itself.
     "morphe_open_videos_fullscreen": "DISABLED",
