@@ -17,7 +17,7 @@ rpc.exports = {
                 Java.perform(function () {
                     try {
                         var Playback = Java.use("app.morphe.extension.youtube.bettercaptions.Playback");
-                        var wasPlaying = Playback.pause();
+                        var wasPlaying = Playback.pause(-1);
                         resolve({ wasPlaying: wasPlaying });
                     } catch (e) {
                         resolve({ error: e.toString() + " " + e.stack });

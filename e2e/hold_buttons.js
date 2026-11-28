@@ -11,7 +11,7 @@ const Java = require("./app_java").default;
 // gone by then. Both only set state the overlay acts on in its own time.
 Java.perform(function () {
     Java.vm.attachCurrentThread();
-    Java.use("app.morphe.extension.youtube.bettercaptions.Playback").pause();
+    Java.use("app.morphe.extension.youtube.bettercaptions.Playback").pause(-1);
     Java.use("app.morphe.extension.youtube.bettercaptions.BetterCaptionsOverlay")
         .keepTheButtonsAway(true);
 });

@@ -14,14 +14,25 @@ const perform = Java.perform.bind(Java);
 Java.perform = function (body) {
     return perform(function () {
         if (!picked) {
+            // Every loader but the one kept is disposed of here, on this attached thread:
+            // a wrapper left for the collector releases its global reference from a
+            // thread the VM does not know, and the app aborts on it.
             for (const loader of Java.enumerateClassLoadersSync()) {
-                try {
-                    loader.findClass(OWN_CLASS);
+                let own = false;
+                if (!picked) {
+                    try {
+                        const found = loader.findClass(OWN_CLASS);
+                        if (found && found.$dispose) found.$dispose();
+                        own = true;
+                    } catch (e) {
+                        // Not this one.
+                    }
+                }
+                if (own) {
                     Java.classFactory.loader = loader;
                     picked = true;
-                    break;
-                } catch (e) {
-                    // Not this one.
+                } else if (loader.$dispose) {
+                    loader.$dispose();
                 }
             }
         }
