@@ -403,16 +403,34 @@ public final class BetterCaptionsOverlay {
      * captions on, and the lines drawn here are captions.
      */
     public static void onCaptionsEnabled(boolean enabled) {
-        // Every video starts with the app's own captions off and says so, which is not
-        // the viewer turning anything off: it is the app before anything has played.
-        // Only a change made while there are captions on screen is one of theirs.
-        if (!enabled && !CaptionLines.hasSpokenTrack()) {
-            Logger.printDebug(() -> "Ignoring the app starting with captions off");
-            return;
-        }
+        try {
+            final String videoId = VideoInformation.getVideoId();
+            final boolean appHadThemOn = appSaidOn && videoId.equals(appSaidFor);
+            appSaidOn = enabled;
+            appSaidFor = videoId;
 
-        setCaptionsOn(enabled);
+            // Every video starts with the app's own captions off and says so, several
+            // times over its first seconds, which is not the viewer turning anything off.
+            // Measured on an English track: "off" came at 3.4s and three times at 5.8s,
+            // after this patch's own track had loaded. Only the app's captions going from
+            // on to off is someone turning them off.
+            if (!enabled && !appHadThemOn) {
+                Logger.printDebug(() -> "Ignoring the app saying again that its captions are off");
+                return;
+            }
+
+            setCaptionsOn(enabled);
+        } catch (Exception ex) {
+            Logger.printException(() -> "onCaptionsEnabled failure", ex);
+        }
     }
+
+    /**
+     * What the app last said about its own captions, and for which video: on and off is
+     * only told apart from off said once more by what came before it.
+     */
+    private static boolean appSaidOn;
+    private static String appSaidFor = "";
 
     /**
      * Whether the captions are showing. Remembered rather than followed, because the
