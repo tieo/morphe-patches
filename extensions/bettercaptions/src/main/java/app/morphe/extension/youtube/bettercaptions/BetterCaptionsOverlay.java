@@ -212,10 +212,10 @@ public final class BetterCaptionsOverlay {
             second.setVisibility(View.GONE);
             // The line opposite says the same thing in the other language, which is what
             // tells the dictionary which sense of the word is the one being said.
-            spoken.setOnWordTapped((word, position) -> WordSheet.show(context, word, position,
-                    CaptionLines.upperLanguage(), textOf(spoken), textOf(second)));
-            second.setOnWordTapped((word, position) -> WordSheet.show(context, word, position,
-                    CaptionLines.lowerLanguage(), textOf(second), textOf(spoken)));
+            spoken.setOnWordTapped((word, position, videoMs) -> WordSheet.show(context, word,
+                    position, videoMs, CaptionLines.upperLanguage(), textOf(spoken), textOf(second)));
+            second.setOnWordTapped((word, position, videoMs) -> WordSheet.show(context, word,
+                    position, videoMs, CaptionLines.lowerLanguage(), textOf(second), textOf(spoken)));
             // A short tap over the video still opens a word - only a held one starts a
             // drag, using the same slot math the settings preview drags with (see
             // CaptionLayout#dropped), so a line moved here shows in the same place the
@@ -387,6 +387,7 @@ public final class BetterCaptionsOverlay {
             final Boolean wasMoving = PlayerState.moving();
             PlayerState.set(videoState == null ? null : videoState.name(), waiting);
             final Boolean moving = PlayerState.moving();
+            if (PlayerState.stopped()) Playback.onStopped();
 
             // Redrawn straight away rather than on the next tick: a picture that started
             // has frames to follow, and one that stopped has none left to wake the lines.

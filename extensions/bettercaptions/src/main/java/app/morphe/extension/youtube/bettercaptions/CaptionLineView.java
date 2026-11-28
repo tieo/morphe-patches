@@ -59,8 +59,10 @@ public final class CaptionLineView extends TextView {
          * @param word     The word, without the punctuation around it.
          * @param position How many words of the line come before it, which tells a word
          *                 that appears twice in the line from itself.
+         * @param videoMs  Where the video was when the finger came down on the word, or
+         *                 -1 where the player could not say.
          */
-        void tapped(String word, int position);
+        void tapped(String word, int position, long videoMs);
     }
 
     /**
@@ -88,6 +90,14 @@ public final class CaptionLineView extends TextView {
     private int viewStartX;
     private int viewStartY;
     private boolean dragging;
+
+    /**
+     * Where the video was when the finger last came down on this line. The tap only
+     * counts once the finger lifts, and the pause it asks for lands a few hundred
+     * milliseconds after that, by which time the word that was tapped has been said and
+     * the video has moved on to the next.
+     */
+    private long videoAtTouchMs = -1;
     private final int touchSlop;
 
     /**
@@ -161,7 +171,7 @@ public final class CaptionLineView extends TextView {
                         if (onWordTapped == null) return false;
                         final TappedWord word = wordAt(event.getX(), event.getY());
                         if (word == null) return false;
-                        onWordTapped.tapped(word.word, word.position);
+                        onWordTapped.tapped(word.word, word.position, videoAtTouchMs);
                         return true;
                     }
                 });
@@ -489,6 +499,14 @@ public final class CaptionLineView extends TextView {
     }
 
     @Override
+    public boolean dispatchTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            videoAtTouchMs = PlayerPosition.positionMs();
+        }
+        return super.dispatchTouchEvent(event);
+    }
+
+    @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (!draggable) return onWordTapped == null ? false : wordTouch(event);
         if (requireLongPressToDrag) return longPressDragTouch(event);
@@ -563,7 +581,7 @@ public final class CaptionLineView extends TextView {
                 final TappedWord word = wordAt(event.getX(), event.getY());
                 if (word == null || isFadedAway()) return false;
 
-                onWordTapped.tapped(word.word, word.position);
+                onWordTapped.tapped(word.word, word.position, videoAtTouchMs);
                 return true;
             }
 

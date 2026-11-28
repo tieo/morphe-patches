@@ -17,6 +17,10 @@ public final class VideoInformation {
         throw new UnsupportedOperationException("stub");
     }
 
+    public static boolean seekTo(long seekTime) {
+        throw new UnsupportedOperationException("stub");
+    }
+
     private VideoInformation() {
     }
 }

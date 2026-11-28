@@ -70,8 +70,11 @@ public final class WordSheet {
     /**
      * @param position How many words of its line come before the word, see
      *                 {@link SaidHere#forWord}.
+     * @param videoMs  Where the video was when the word was touched, which is where it
+     *                 is put back to once paused, or -1 to leave it where it stops.
      */
-    public static void show(Context context, String word, int position, String languageCode,
+    public static void show(Context context, String word, int position, long videoMs,
+                            String languageCode,
                             @Nullable String ownLine, @Nullable String otherLine) {
         try {
             // A second tap that lands before the first sheet's window is up would open a
@@ -100,7 +103,7 @@ public final class WordSheet {
             // player brings its buttons up whenever the video stops, and the word was
             // tapped on a picture that had none, so they are held off until it plays
             // again.
-            final boolean wasPlaying = Playback.pause();
+            final boolean wasPlaying = Playback.pause(videoMs);
             if (wasPlaying) BetterCaptionsOverlay.keepTheButtonsAway(true);
             dialog.setOnDismissListener(closed -> {
                 // Nothing here asks for the player's buttons. Closing a word gives the
