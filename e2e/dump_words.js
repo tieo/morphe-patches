@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 Java.perform(function () { Java.vm.attachCurrentThread(); });
 
 // The document the screen is checked against: every word of the line on top, with the

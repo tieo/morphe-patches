@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 
 // Reports every caption track the app's own network stack fetches, with the status
 // YouTube answered: the way to see how the app itself asks for a track it shows, a

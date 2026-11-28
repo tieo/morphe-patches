@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 Java.perform(function () { Java.vm.attachCurrentThread(); });
 
 // The marked word and the video's own position, read together many times a second and

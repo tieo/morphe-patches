@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 
 // Puts the patch into exactly the state a word being read leaves behind, minus the word:
 // the video stopped, and the player's buttons held off the screen. That is what a sheet

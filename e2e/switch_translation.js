@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 
 // Frida's own JS thread is where the bridge frees the Java handles it no longer needs,
 // and that free is a JNI call. Attaching once and never letting go keeps an env on that

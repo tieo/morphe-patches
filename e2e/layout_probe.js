@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 Java.perform(function () { Java.vm.attachCurrentThread(); });
 
 // What the per-frame questions about the player's buttons cost on the main thread:

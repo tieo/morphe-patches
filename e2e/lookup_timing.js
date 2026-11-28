@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 Java.perform(function () { Java.vm.attachCurrentThread(); });
 
 // How long the dictionary sheet takes to show a word's meanings: opens the sheet for a

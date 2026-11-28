@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 Java.perform(function () { Java.vm.attachCurrentThread(); });
 
 // A pick in the translation picker for this video, as the picker makes it.

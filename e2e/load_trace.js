@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 
 // Prints what the app's network stack is answered while a video loads, with the time
 // since the script started: the player and next requests, Onesie (the request that

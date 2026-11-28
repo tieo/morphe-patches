@@ -1,4 +1,4 @@
-const Java = require("frida-java-bridge").default;
+const Java = require("./app_java").default;
 rpc.exports = {
   mark: function (key) {
     return new Promise(function (resolve) {
