@@ -134,20 +134,45 @@ public final class WordSheet {
             final Future<String> translationLookup = Utils.submitOnBackgroundThread(
                     () -> WordLookup.translate(word, languageCode, secondLanguage));
 
+            // Each answer goes up the moment it is in: the translation from MyMemory takes
+            // the better part of a second, longer than most Wiktionary entries, and
+            // waiting for both left the sheet blank for whichever was slower.
+            TextView languageName = paragraph(context, CaptionLanguages.name(languageCode), 13, true);
+            page.addView(languageName, page.indexOfChild(loading));
+            LinearLayout translationSlot = new LinearLayout(context);
+            translationSlot.setOrientation(LinearLayout.VERTICAL);
+            page.addView(translationSlot, page.indexOfChild(loading));
+
+            // What the line underneath calls it in this sentence, which is the one
+            // meaning of all the ones below that is actually being used.
+            final String saidHere = SaidHere.forWord(word, position, ownLine, otherLine);
+
+            Utils.runOnBackgroundThread(() -> {
+                try {
+                    final String inSecondLanguage = translationLookup.get();
+                    if (inSecondLanguage == null) return;
+                    Utils.runOnMainThreadNowOrLater(() -> {
+                        if (!dialog.isShowing()) return;
+                        translationSlot.addView(
+                                inOtherLanguage(context, inSecondLanguage, secondLanguage, saidHere));
+                    });
+                } catch (Exception ex) {
+                    Logger.printException(() -> "Could not translate the word", ex);
+                }
+            });
+
             Utils.runOnBackgroundThread(() -> {
                 try {
                     WordLookup.Entry entry = SenseOrder.by(entryLookup.get(), otherLine);
-                    final String inSecondLanguage = translationLookup.get();
-                    // What the line underneath calls it in this sentence, which is the
-                    // one meaning of all the ones below that is actually being used.
-                    final String saidHere = SaidHere.forWord(word, position, ownLine, otherLine);
 
                     Utils.runOnMainThreadNowOrLater(() -> {
                         if (!dialog.isShowing()) return;
                         try {
                             page.removeView(loading);
-                            fill(context, page, word, languageCode, entry, inSecondLanguage,
-                                    secondLanguage, saidHere);
+                            if (!entry.isEmpty() && !entry.language.isEmpty()) {
+                                languageName.setText(entry.language);
+                            }
+                            fill(context, page, word, entry);
                         } catch (Exception ex) {
                             Logger.printException(() -> "Could not show the entry", ex);
                         }
@@ -164,21 +189,13 @@ public final class WordSheet {
         }
     }
 
+    /**
+     * The entry's meanings, under the language name and the word in the second line's
+     * language, which is what someone learning the first one wants first and so sits
+     * above them.
+     */
     private static void fill(Context context, LinearLayout page, String word,
-                             String languageCode, WordLookup.Entry entry,
-                             @Nullable String inSecondLanguage,
-                             String secondLanguage,
-                             @Nullable String saidHere) {
-        page.addView(paragraph(context, entry.isEmpty() || entry.language.isEmpty()
-                ? CaptionLanguages.name(languageCode)
-                : entry.language, 13, true));
-
-        // The word in the language the second line is read in, which is what someone
-        // learning the first one wants first.
-        if (inSecondLanguage != null) {
-            page.addView(inOtherLanguage(context, inSecondLanguage, secondLanguage, saidHere));
-        }
-
+                             WordLookup.Entry entry) {
         if (entry.unreachable) {
             page.addView(paragraph(context, "Could not reach Wiktionary.", 14, true));
         } else if (entry.isEmpty()) {

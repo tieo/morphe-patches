@@ -6,6 +6,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
@@ -14,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Future;
 
 import app.morphe.extension.shared.Logger;
 import app.morphe.extension.shared.Utils;
@@ -154,10 +157,15 @@ public final class WordLookup {
 
         Entry entry;
         try {
+            // Both spellings are asked at once rather than the second only after the
+            // first came back empty: a capitalised word at the start of a sentence is
+            // almost always only in Wiktionary in lower case, and waiting for the first
+            // answer put a whole round trip in front of the one that counts.
+            final String lower = word.toLowerCase();
+            Future<Entry> lowerCase = lower.equals(word) ? null
+                    : Utils.submitOnBackgroundThread(() -> fetch(lower, languageCode));
             entry = fetch(word, languageCode);
-            if (entry == null && !word.equals(word.toLowerCase())) {
-                entry = fetch(word.toLowerCase(), languageCode);
-            }
+            if (entry == null && lowerCase != null) entry = answerOf(lowerCase);
             if (entry != null) entry = throughToTheWordsThemselves(entry, languageCode);
         } catch (Unreachable ex) {
             Logger.printDebug(() -> "Could not reach Wiktionary for " + word + ": " + ex.getCause());
@@ -168,6 +176,23 @@ public final class WordLookup {
 
         looked.put(key, entry);
         return entry;
+    }
+
+    /**
+     * @return What a {@link #fetch} running on another thread came back with.
+     * @throws Unreachable Where it could not ask.
+     */
+    @Nullable
+    private static Entry answerOf(Future<Entry> asked) throws Unreachable {
+        try {
+            return asked.get();
+        } catch (ExecutionException ex) {
+            if (ex.getCause() instanceof Unreachable) throw (Unreachable) ex.getCause();
+            throw new Unreachable("the request failed", ex.getCause());
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new Unreachable("interrupted", ex);
+        }
     }
 
     /**
@@ -190,8 +215,8 @@ public final class WordLookup {
     private static Entry throughToTheWordsThemselves(Entry entry, String languageCode)
             throws Unreachable {
         List<PartOfSpeech> itsOwn = new ArrayList<>();
-        List<FormOf> formsOf = new ArrayList<>();
         List<String> followed = new ArrayList<>();
+        List<String> notes = new ArrayList<>();
 
         for (PartOfSpeech part : entry.partsOfSpeech) {
             boolean underAForm = false;
@@ -209,12 +234,22 @@ public final class WordLookup {
                 if (lemma.equalsIgnoreCase(entry.word) || followed.contains(lemma)) continue;
                 if (followed.size() >= LEMMAS_AT_MOST) continue;
                 followed.add(lemma);
-
-                Entry itself = fetch(lemma, languageCode);
-                if (itself == null || itself.partsOfSpeech.isEmpty()) continue;
-
-                formsOf.add(new FormOf(sense.definition, lemma, itself.partsOfSpeech));
+                notes.add(sense.definition);
             }
+        }
+
+        // The words are asked for all at once; one after another, a form of three words
+        // kept the sheet waiting three round trips.
+        List<Future<Entry>> asked = new ArrayList<>(followed.size());
+        for (String lemma : followed) {
+            asked.add(Utils.submitOnBackgroundThread(() -> fetch(lemma, languageCode)));
+        }
+
+        List<FormOf> formsOf = new ArrayList<>();
+        for (int index = 0; index < followed.size(); index++) {
+            Entry itself = answerOf(asked.get(index));
+            if (itself == null || itself.partsOfSpeech.isEmpty()) continue;
+            formsOf.add(new FormOf(notes.get(index), followed.get(index), itself.partsOfSpeech));
         }
 
         if (formsOf.isEmpty()) return entry;
@@ -276,7 +311,9 @@ public final class WordLookup {
             final int responseCode = connection.getResponseCode();
             if (responseCode == 404) {
                 Logger.printDebug(() -> "No entry for " + word);
-                connection.disconnect();
+                // Read out rather than disconnected, so the connection stays open for the
+                // spelling or word asked for next instead of paying its setup again.
+                drain(connection.getErrorStream());
                 return null;
             }
             if (responseCode != 200) {
@@ -296,6 +333,18 @@ public final class WordLookup {
             return null;
         }
     }
+
+    private static void drain(@Nullable InputStream body) throws IOException {
+        if (body == null) return;
+        try (InputStream stream = body) {
+            final byte[] buffer = new byte[DRAIN_BUFFER_BYTES];
+            while (stream.read(buffer) != -1) {
+                // Only read to the end, so the connection can be handed back.
+            }
+        }
+    }
+
+    private static final int DRAIN_BUFFER_BYTES = 1024;
 
     /**
      * The answer is keyed by language, so the section of the language being read is taken
