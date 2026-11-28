@@ -75,6 +75,9 @@ function reading() {
             at: longField(Overlay, "drawnAt"),
             from: startField.getInt(spoken),
             to: endField.getInt(spoken),
+            // The sentence the mark is in, so a mark moving back within one sentence
+            // can be told apart from the next sentence starting over at its first word.
+            text: "" + keep(spoken.getText()),
             // How many times the lines have been drawn: a word never marked on a device
             // that drew nothing while it was being said is not a word the patch skipped.
             drawn: drawn.getLong(null)

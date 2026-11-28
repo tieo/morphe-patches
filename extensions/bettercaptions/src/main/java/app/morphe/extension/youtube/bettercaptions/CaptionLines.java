@@ -817,18 +817,30 @@ public final class CaptionLines {
         final int[] span = snapshot.captionSpans.get(sentence);
 
         final List<TimedTextRequest.Cue> cues = snapshot.upper;
-        int cueIndex = TimedTextRequest.indexAt(cues, timeMs);
-        // Clamped into the displayed sentence's own cues: an automatic track's cues
-        // overlap, so the cue current at this moment can be one the next sentence
-        // begins with - never one this span's own offsets have anything to say about.
-        if (cueIndex < span[0]) cueIndex = span[0];
-        if (cueIndex > span[1]) cueIndex = span[1];
+        final int cueIndex = latestStartedIn(cues, span, timeMs);
 
         TimedTextRequest.Word word = TimedTextRequest.wordAt(cues.get(cueIndex), timeMs);
         if (word == null) return null;
 
         final int offset = cueOffsetInSpan(cues, span, cueIndex);
         return new int[]{offset + word.charStart, offset + word.charEnd};
+    }
+
+    /**
+     * @return The cue of the displayed sentence whose words are being said: the last of
+     *         its cues to have started by now, or its first while none has.
+     *
+     *         Picked by start alone, never by which cue is still running: an automatic
+     *         track's cues overlap, and the speaker's pauses leave gaps where none runs
+     *         at all. Asked for the cue running at such a moment, the track names none,
+     *         or an earlier one that is still open, and the highlight would jump back to
+     *         the last word of a cue said seconds before. The last cue to start holds
+     *         its last word through the gap instead, until the next cue's first word.
+     */
+    static int latestStartedIn(List<TimedTextRequest.Cue> cues, int[] span, long timeMs) {
+        int index = span[0];
+        while (index < span[1] && cues.get(index + 1).startMs <= timeMs) index++;
+        return index;
     }
 
     /**
