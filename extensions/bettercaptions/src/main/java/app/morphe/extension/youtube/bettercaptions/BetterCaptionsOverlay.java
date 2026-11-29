@@ -1021,7 +1021,7 @@ public final class BetterCaptionsOverlay {
             } else {
                 stackTop = top
                         ? keptClear[0] + margin
-                        : overlay.getHeight() - keptClear[1] - margin - height;
+                        : overlay.getHeight() - keptClear[1] - bottomMargin() - height;
             }
 
             // Held inside what can actually be seen, which is not the same as the
@@ -1036,6 +1036,24 @@ public final class BetterCaptionsOverlay {
             place(overlay, rows, stackTop);
         }
     }
+
+    /**
+     * @return How far above the foot of the player the lines at the bottom edge end.
+     *
+     *         The player that is not fullscreen takes a drag along its foot as a seek even
+     *         while its buttons are hidden, and a line over that strip takes the touch
+     *         instead: the drag does nothing and a tap opens a word. Measured on the
+     *         emulator, a drag still seeks 48px (18.3dp) above the foot and no longer at
+     *         51px (19.4dp). The fullscreen player has no such strip while its buttons
+     *         are hidden, and its lines keep the ordinary margin.
+     */
+    private static int bottomMargin() {
+        return PlayerType.getCurrent() == PlayerType.WATCH_WHILE_MAXIMIZED
+                ? Dim.dp(CLEAR_OF_THE_SEEK_STRIP_DIP)
+                : Dim.dp(CaptionLayout.EDGE_MARGIN_DIP);
+    }
+
+    private static final int CLEAR_OF_THE_SEEK_STRIP_DIP = 20;
 
     /**
      * The height the player had when it was last measured, and for how many passes it has
