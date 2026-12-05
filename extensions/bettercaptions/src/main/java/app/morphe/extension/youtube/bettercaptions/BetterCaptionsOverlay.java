@@ -1218,8 +1218,11 @@ public final class BetterCaptionsOverlay {
      * middle of two would be rather than against the top of the space.
      */
     private static void place(FrameLayout overlay, CaptionLineView[] rows, int stackTop) {
-        final int firstHeight = rows[0] == null ? 0 : slotHeight(rows[0]);
-        final int gap = rows[0] != null && rows[1] != null ? Dim.dp(CaptionLayout.LINE_GAP_DIP) : 0;
+        // Counted the way stack() counts them: a hidden first row keeps the height it last
+        // had, and making room for it would push the second row past the room stack() kept.
+        final boolean firstShown = showing(rows[0]);
+        final int firstHeight = firstShown ? slotHeight(rows[0]) : 0;
+        final int gap = firstShown && showing(rows[1]) ? Dim.dp(CaptionLayout.LINE_GAP_DIP) : 0;
 
         if (rows[0] != null) centreIn(overlay, rows[0], stackTop, firstHeight);
         if (rows[1] != null) {
