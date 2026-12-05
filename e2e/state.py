@@ -19,7 +19,9 @@ import frida
 HERE = Path(__file__).resolve().parent
 
 
-def attach(device_id="emulator-5554", package="app.morphe.android.youtube"):
+def attach(device_id=None, package="app.morphe.android.youtube"):
+    from framework import DEVICE_ID
+    device_id = device_id or DEVICE_ID
     device = frida.get_device(device_id)
     pid = None
     # By package: every YouTube on the device is a process called "YouTube".

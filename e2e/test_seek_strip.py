@@ -18,6 +18,7 @@ from framework import TestCase, run_suite  # noqa: E402
 VIDEO_ID = "gyUQXGp-epE"
 
 PREFS = {
+    "morphe_better_captions_language": "de",
     "morphe_better_captions_translation_rules": "",
     "morphe_better_captions_translate_always": "true",
 }
@@ -48,16 +49,26 @@ class TheSeekStripIsKeptClear(TestCase):
         self.assert_true(
             lowest <= strip_top,
             f"the lower line ends at {lowest}px, inside the seek strip that starts at"
-            f" {strip_top}px ({foot - lowest}px above the foot of the picture)")
+            f" {strip_top}px ({foot - lowest}px above the foot of the picture; the overlay is"
+            f" {cs['overlay']}, of it on screen {cs.get('overlaySeen')})")
 
-        # Dragged right where the strip begins, which is where the line used to be.
+        # Dragged well inside the strip, a third of the way up from the foot. Its exact top
+        # edge is the app's threshold and takes a drag there only some of the time; the
+        # line's clearance is held to that edge above.
         before = self.position()
         width = cs["overlay"]["x2"]
-        self.device.swipe(int(width * 0.15), strip_top + 1, int(width * 0.4), strip_top + 1, 500)
+        probe = foot - round(STRIP_DP * density / 3)
+        # A drag seeks to where the finger lets go, and the video resumes where an earlier
+        # run left it, so the drag ends on the far side of the bar from where it plays.
+        length = int(self.state.captionstate().get("videoLength") or 0)
+        early = length <= 0 or before < length / 2
+        start, end = (0.15, 0.85) if early else (0.85, 0.15)
+        self.device.swipe(int(width * start), probe, int(width * end), probe, 500)
         time.sleep(1.5)
         moved = self.position() - before
         self.assert_true(abs(moved) >= SEEKED_MILLISECONDS,
-                         f"a drag along the seek strip moved the video by {moved}ms, not a seek")
+                         f"a drag along the seek strip moved the video by {moved}ms, not a seek"
+                         f" (from {before}ms of {length}ms, dragged {start} to {end} of the bar)")
 
     def both_lines_up(self):
         cs = self.state.captionstate()

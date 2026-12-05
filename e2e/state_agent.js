@@ -113,6 +113,10 @@ rpc.exports = {
         return new Promise(function (resolve) {
         var result = { error: null };
         Java.perform(function () {
+          // Views are read on the app's main thread, between two frames: read from any
+          // other thread they can be caught halfway through a layout pass, at places they
+          // are never drawn.
+          Java.scheduleOnMainThread(function () {
           within(function () {
             try {
                 var Overlay = useOnce("app.morphe.extension.youtube.bettercaptions.BetterCaptionsOverlay");
@@ -128,6 +132,12 @@ rpc.exports = {
 
                 result.overlay = overlay === null ? null : rect(overlay);
                 result.overlayAlpha = overlay === null ? null : overlay.getAlpha();
+                if (overlay !== null) {
+                    // The part of the overlay the window actually shows, on screen.
+                    var seenRect = keep(useOnce("android.graphics.Rect").$new());
+                    result.overlaySeen = overlay.getGlobalVisibleRect(seenRect)
+                        ? {y1: seenRect.top.value, y2: seenRect.bottom.value} : null;
+                }
 
                 if (overlay !== null) {
                     var parentObj = keep(overlay.getParent());
@@ -270,7 +280,6 @@ rpc.exports = {
           // The position Morphe's VideoInformation gives for the video, as against the one
           // the captions read off the player on every frame. It asks the player, which
           // answers only on the app's main thread.
-          Java.scheduleOnMainThread(function () {
               try {
                   result.appVideoTime = useOnce(
                       "app.morphe.extension.youtube.patches.VideoInformation").getVideoTime();
