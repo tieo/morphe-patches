@@ -132,6 +132,7 @@ else
         -e "Better captions" \
         -e "GmsCore support" \
         -e "Enable Android debugging" \
+        -e "Remove location permissions" \
         -d "Custom branding" \
         -d "Captions" \
         --keystore "$PHONE_KEYSTORE" \
@@ -152,6 +153,10 @@ else
     fi
     if (( $(entries_matching "$out" "morphe_adaptive_foreground") > 0 )); then
         echo "the phone build still carries Morphe's own launcher icons" >&2
+        exit 1
+    fi
+    if grep -q "LOCATION" <<<"$("$aapt2" dump permissions "$out")"; then
+        echo "the phone build still asks for location" >&2
         exit 1
     fi
 fi
